@@ -31,7 +31,7 @@ The first launch copies the mockup’s text and images into the database, so the
 
     ./production.sh "What I changed"
 
-Commits everything, builds the image for Intel/AMD and ARM, tests it, and pushes it to Docker Hub
+Commits everything, builds the image for Intel/AMD (linux/amd64, for Koyeb and most VPS), tests it, and pushes it to Docker Hub
 (`rahadarmannabid/rahadarmannabid-portfolio`) and the code to GitHub, with the same new tag: v1, v2, v3…
 Both are public. The image contains the code and the content visitors see, never `.env`, messages,
 visitor questions or the assistant's chats.

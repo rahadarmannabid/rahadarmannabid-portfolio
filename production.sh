@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 IMAGE="rahadarmannabid/rahadarmannabid-portfolio"
-PLATFORMS="linux/amd64,linux/arm64" # most servers, and Apple or ARM machines
+PLATFORMS="linux/amd64" # Koyeb (and most VPS) are amd64; skip arm64 to cut build/push time
 BUILDER="portfolio-builder"
 TEST_NAME="portfolio-release-test"
 
