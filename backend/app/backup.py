@@ -42,8 +42,8 @@ CHECK_EVERY = max(60, int(os.environ.get("BACKUP_CHECK_SECONDS", "300") or 300))
 DEFAULT_DIR = Path.home() / "Backups" / "portfolio-site"
 
 # The site's code: these folders and files of the project, minus what can be rebuilt or must stay private.
-CODE_PATHS = ["frontend", "backend", "README.md", "start.sh", ".env.example", ".gitignore"]
-CODE_SKIP_DIRS = {"node_modules", "dist", ".vite", ".venv", "venv", "__pycache__", ".pytest_cache", "data", "uploads", "storage", ".git"}
+CODE_PATHS = ["frontend", "backend", "README.md", "start.sh", "production.sh", "Dockerfile", "docker-compose.yml", ".dockerignore", ".env.example", ".gitignore"]
+CODE_SKIP_DIRS = {"node_modules", "dist", ".vite", ".venv", "venv", "__pycache__", ".pytest_cache", "data", "uploads", "storage", "content", ".git"}
 CODE_SKIP_FILES = {".env", ".DS_Store"}
 CODE_SKIP_SUFFIXES = {".pyc", ".log"}
 

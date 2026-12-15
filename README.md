@@ -41,9 +41,29 @@ On the server, put `docker-compose.yml` and a `.env` in one folder. Set your own
 
     docker compose pull && docker compose up -d
 
-The site is on port 8000. The content of each new image replaces the live content, so edit on your own
-computer and publish. If you edit on the live site at `/admin` instead, set `CONTENT_FROM_IMAGE=false` in `.env`.
-Behind a reverse proxy, set `FORWARDED_ALLOW_IPS` so the chat's limits count each visitor separately.
+The site is on port 8000. A new image updates the code; the live site keeps its own content.
+
+### Koyeb
+
+Create a Web Service from the Docker image `rahadarmannabid/rahadarmannabid-portfolio:<tag>`, port 8000, one
+instance. There is no `.env` there: add `ADMIN_PASSWORD`, `SESSION_SECRET`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`
+and `SYNC_TOKEN` as environment variables (secrets). Attach a volume at `/data` to keep messages, visitor questions
+and live edits. Free instances cannot have one: their disk is wiped on every deploy, so there the two-way sync only
+saves content edits made while your computer was syncing, and messages and questions are lost.
+
+### Two-way sync
+
+Edit here or on the live site: changes go both ways within about 30 seconds while the backend runs on your
+computer, and catch up at the next start if it was off.
+
+1. Make a token: `openssl rand -hex 32`
+2. Put `SYNC_TOKEN=<token>` in both `.env` files, and `SYNC_URL=https://your-site` only in the one on your computer.
+3. Restart both.
+
+Edits to different things are merged. If the same field was changed on both sides, the live site wins; the old
+content is saved first. Messages, visitor questions and the assistant's chats are not synced. Both sides must run
+the same version of the code: if the data fields differ, syncing waits until the server is updated.
+
 Automatic backups and the assistant's screenshots do not run in the container.
 
 ## Visitor questions

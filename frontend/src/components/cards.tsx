@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { Author } from "../types";
 import { ArrowIcon, CalendarIcon, QuoteIcon, TeamIcon } from "./icons";
 import { OptionalLink } from "./RichText";
@@ -161,8 +160,4 @@ export function ChipRow({
       ))}
     </div>
   );
-}
-
-export function Panel({ children }: { children: ReactNode }) {
-  return <>{children}</>;
 }

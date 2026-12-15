@@ -9,15 +9,18 @@ RUN npm run build
 FROM python:3.13-slim
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# playwright is only for the assistant's screenshots, which need Chrome; without it the image is much smaller
+RUN grep -v playwright requirements.txt > /tmp/r.txt && pip install --no-cache-dir -r /tmp/r.txt
 COPY backend/ ./
 COPY --from=frontend /site/dist /app/frontend/dist
 # Backups are off here: they are made for the computer the site is edited on.
-ENV PYTHONUNBUFFERED=1 SERVE_FRONTEND=/app/frontend/dist BACKUP_DIRS=off
-RUN useradd --create-home site && mkdir -p data uploads storage && chown site data uploads storage
-USER site
-# Keep these three between versions: the database, images and PDFs, and the assistant's files.
-VOLUME ["/app/backend/data", "/app/backend/uploads", "/app/backend/storage"]
+# FORWARDED_ALLOW_IPS: private addresses, where a host's proxy is, so the chat's limits count each visitor separately.
+ENV PYTHONUNBUFFERED=1 SERVE_FRONTEND=/app/frontend/dist DATA_ROOT=/data BACKUP_DIRS=off HOME=/tmp \
+    FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
+RUN useradd --no-create-home site
+# Keep this between versions: the database, images and PDFs, and the assistant's files.
+VOLUME /data
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/site/version')"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/site/version' % os.environ.get('PORT', 8000))"]
+# A host's volume belongs to root: hand it to the unprivileged user, then run as that user.
+CMD ["sh", "-c", "mkdir -p /data && chown -R site:site /data && exec setpriv --reuid=site --regid=site --init-groups uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -9,11 +9,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # One settings file for the whole project, in the project folder (next to backend/ and frontend/).
 load_dotenv(BASE_DIR.parent / ".env")
 
-DATA_DIR = BASE_DIR / "data"
-UPLOAD_DIR = BASE_DIR / "uploads"
+# Everything that must be kept lives in three folders. DATA_ROOT puts them together, e.g. on one volume when hosted.
+DATA_ROOT = Path(os.environ.get("DATA_ROOT", "").strip() or BASE_DIR)
+DATA_DIR = DATA_ROOT / "data"
+UPLOAD_DIR = DATA_ROOT / "uploads"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-STORAGE_DIR = BASE_DIR / "storage"
+STORAGE_DIR = DATA_ROOT / "storage"
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "changeme")

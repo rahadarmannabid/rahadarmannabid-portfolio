@@ -65,6 +65,7 @@ else
 fi
 
 # ---- 4. Build, and try the image before anyone else gets it ----
+(cd backend && .venv/bin/python -m app.sync) || fail "Could not sync with the hosted site first, so its latest edits would be missing. Fix that, or empty SYNC_URL in .env."
 (cd backend && .venv/bin/python -m app.published)
 docker buildx inspect "$BUILDER" >/dev/null 2>&1 || docker buildx create --name "$BUILDER" --driver docker-container >/dev/null
 say "Building and testing the image"
@@ -84,7 +85,12 @@ echo "The image works."
 
 # ---- 5. Push both ----
 say "Pushing to Docker Hub"
-docker buildx build --builder "$BUILDER" --platform "$PLATFORMS" -t "$IMAGE:$TAG" -t "$IMAGE:latest" --push .
+PUSHED=""
+for TRY in 1 2 3 4; do # a slow connection can drop; what was already uploaded is not sent again
+  if docker buildx build --builder "$BUILDER" --platform "$PLATFORMS" -t "$IMAGE:$TAG" -t "$IMAGE:latest" --push .; then PUSHED=1; break; fi
+  echo "The upload failed (try $TRY of 4)."; sleep 5
+done
+[ -n "$PUSHED" ] || fail "Could not push to Docker Hub. If it says access denied, run: docker login. Then run this again."
 
 say "Pushing to GitHub"
 git tag -a "$TAG" -m "Release $TAG"

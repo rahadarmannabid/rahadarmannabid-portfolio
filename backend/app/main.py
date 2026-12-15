@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import backup
+from . import backup, sync
 from .database import ADMIN_PASSWORD, SESSION_SECRET, UPLOAD_DIR, SessionLocal, engine, add_missing_columns
 from .models import Base
 from .published import load_published
@@ -34,8 +34,10 @@ async def lifespan(_app: FastAPI):
     finally:
         db.close()
     backups = asyncio.create_task(backup.run_forever())  # saves a copy after every change
+    syncing = asyncio.create_task(sync.run_forever())  # only where SYNC_URL is set
     yield
     backups.cancel()
+    syncing.cancel()
 
 
 app = FastAPI(title="Portfolio", lifespan=lifespan)
@@ -49,6 +51,7 @@ app.add_middleware(
 app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(assistant.router)
+app.include_router(sync.router)
 app.mount("/media", StaticFiles(directory=UPLOAD_DIR), name="media")
 
 if FRONTEND:

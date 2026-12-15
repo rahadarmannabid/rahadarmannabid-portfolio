@@ -9,11 +9,11 @@ so edits made on the live site are kept, unless CONTENT_FROM_IMAGE=true: then ea
 replaces the live content once (messages and questions always stay; the old content can be undone).
 """
 
-import hashlib
 import json
 import os
 import re
 import shutil
+import uuid
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,7 +23,10 @@ from .database import BASE_DIR, DATA_DIR, UPLOAD_DIR, SessionLocal
 from .models import Profile, Revision
 
 CONTENT_DIR = BASE_DIR / "content"
-APPLIED = DATA_DIR / "published-version"
+# The packed content this database started from, and a random name for that start. The two-way sync uses them
+# to notice that the hosted site was reset (some hosts wipe the disk on every deploy) instead of edited.
+ORIGIN = DATA_DIR / "published.json"
+START_ID = DATA_DIR / "published-id"
 
 
 def export() -> None:
@@ -47,11 +50,10 @@ def load_published(db: Session) -> None:
     if not os.environ.get("SERVE_FRONTEND") or not source.is_file():
         return  # only in the Docker image
     text = source.read_text(encoding="utf-8")
-    version = hashlib.sha256(text.encode()).hexdigest()
     is_new = db.scalar(select(Profile.id).limit(1)) is None
     refresh = os.environ.get("CONTENT_FROM_IMAGE", "").strip().lower() in {"1", "true", "yes"}
-    applied = APPLIED.read_text().strip() if APPLIED.is_file() else ""
-    if not is_new and not (refresh and applied != version):
+    applied = ORIGIN.read_text(encoding="utf-8") if ORIGIN.is_file() else ""
+    if not is_new and not (refresh and applied != text):
         return
     for path in (CONTENT_DIR / "media").iterdir():
         if not (UPLOAD_DIR / path.name).exists():
@@ -60,7 +62,8 @@ def load_published(db: Session) -> None:
         db.add(Revision(label="Before the content from a new Docker image", snapshot=take_snapshot(db)))
     restore_snapshot(db, json.loads(text))
     db.commit()
-    APPLIED.write_text(version)
+    ORIGIN.write_text(text, encoding="utf-8")
+    START_ID.write_text(uuid.uuid4().hex)
 
 
 if __name__ == "__main__":
