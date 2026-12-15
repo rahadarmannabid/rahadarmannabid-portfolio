@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 450" width="480" height="450">
+<rect width="480" height="450" fill="#E6F0FF"></rect>
+<rect x="300" y="40" width="140" height="190" rx="10" fill="#1F2A44"></rect>
+<text x="370" y="120" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="middle">HACK</text>
+<text x="370" y="152" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#7CC4FF" text-anchor="middle">2025</text>
+<path d="M340 230l-20 90M400 230l20 90" stroke="#1F2A44" stroke-width="6"></path>
+<g><circle cx="110" cy="190" r="34" fill="#C98A5E"></circle><path d="M50 330c4-60 30-96 60-96s56 36 60 96z" fill="#7C3AED"></path></g>
+<g><circle cx="220" cy="200" r="32" fill="#8D5B3E"></circle><path d="M162 330c4-56 28-90 58-90s54 34 58 90z" fill="#1E6E80"></path></g>
+<rect x="30" y="320" width="420" height="20" rx="4" fill="#B9C7DE"></rect>
+<rect x="70" y="270" width="90" height="52" rx="6" fill="#2F3A52"></rect>
+<rect x="180" y="276" width="84" height="46" rx="6" fill="#2F3A52"></rect>
+<rect x="30" y="340" width="420" height="110" fill="#CBD7EA"></rect>
+<path d="M90 120l10-26 10 26 26 10-26 10-10 26-10-26-26-10z" fill="#F5B301"></path>
+</svg>
