@@ -84,6 +84,7 @@ export type Recognition = {
   image_path: string;
   alt: string;
   caption: string;
+  video_embed?: string;
   search_text: string;
   sort_order: number;
 };
@@ -178,6 +179,15 @@ export type Message = {
   email: string;
   reason: string;
   message: string;
+  created_at: string;
+  is_read: boolean;
+};
+
+export type VisitorQuestion = {
+  id: number;
+  chat_id: string;
+  question: string;
+  answer: string;
   created_at: string;
   is_read: boolean;
 };

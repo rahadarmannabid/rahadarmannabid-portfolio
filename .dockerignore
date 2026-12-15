@@ -1,0 +1,15 @@
+# Only what the image needs. Everything else stays out: .env, the database, uploads, assistant files, backups.
+*
+!backend/app
+!backend/seed_assets
+!backend/content
+!backend/requirements.txt
+!frontend/src
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+**/__pycache__
+**/.DS_Store
+**/._*

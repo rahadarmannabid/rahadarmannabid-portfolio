@@ -1,7 +1,7 @@
 import type { Publication } from "../types";
 import { Abstract, AuthorLine, CoverTile, ResourceLinks, Team, Venue } from "./cards";
 
-export function PublicationCard({ item, open, onToggle }: { item: Publication; open: boolean; onToggle: () => void }) {
+export function PublicationCard({ item, tags = [], open, onToggle }: { item: Publication; tags?: string[]; open: boolean; onToggle: () => void }) {
   return (
     <li className="card" id={`pub-${item.id}`} style={{ ["--card-color" as string]: item.color }}>
       <CoverTile
@@ -17,6 +17,11 @@ export function PublicationCard({ item, open, onToggle }: { item: Publication; o
         <div className="card-body">
           <h3>
             <button type="button" aria-expanded={open} onClick={onToggle}>
+              {tags.map((tag) => (
+                <span key={tag}>
+                  <span className="paper-code">{tag}</span>{" "}
+                </span>
+              ))}
               {item.title}
             </button>
           </h3>

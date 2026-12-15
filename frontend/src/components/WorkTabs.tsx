@@ -1,5 +1,5 @@
 import type { Site, TabId } from "../types";
-import { matchCounts, projectText, publicationText, recognitionText } from "../search";
+import { matchCounts, paperTags, projectText, publicationText, recognitionText } from "../search";
 import { CourseList } from "./CourseList";
 import { HobbyMap } from "./HobbyMap";
 import { TeamTab } from "./TeamTab";
@@ -103,8 +103,9 @@ export function WorkTabs({
 }) {
   const q = query.trim().toLowerCase();
   const counts = matchCounts(site, query);
+  const tags = paperTags(site);
   const pubs = site.publications.filter(
-    (item) => (topic === "all" || item.topic_slugs.includes(topic)) && publicationText(item, site.topics).toLowerCase().includes(q),
+    (item) => (topic === "all" || item.topic_slugs.includes(topic)) && publicationText(item, site.topics, tags[item.id]).toLowerCase().includes(q),
   );
   const projects = site.projects.filter(
     (item) => (projTopic === "all" || item.topic_slugs.includes(projTopic)) && projectText(item, site.topics).toLowerCase().includes(q),
@@ -136,7 +137,7 @@ export function WorkTabs({
           ) : (
             <ol className="cards">
               {pubs.map((item) => (
-                <PublicationCard key={item.id} item={item} open={!!open[`pub-${item.id}`]} onToggle={() => toggle(`pub-${item.id}`)} />
+                <PublicationCard key={item.id} item={item} tags={tags[item.id]} open={!!open[`pub-${item.id}`]} onToggle={() => toggle(`pub-${item.id}`)} />
               ))}
             </ol>
           )}

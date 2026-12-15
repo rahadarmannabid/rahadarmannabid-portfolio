@@ -162,7 +162,7 @@ export function ProfileEditor({ site, reload }: { site: Site; reload: Reload }) 
           <input type="color" value={profile.accent_color || "#A8326B"} onChange={(event) => set({ accent_color: event.target.value })} />
         </Field>
       </div>
-      <Field label="About (one paragraph per line)" wide>
+      <Field label="About (one paragraph per line; **bold** works, and [CC1] links to that paper)" wide>
         <textarea rows={6} value={profile.about.join("\n")} onChange={(event) => set({ about: event.target.value.split("\n") })} />
       </Field>
       <Field label="Contact text. Wrap words in **asterisks** to make them bold." wide>
@@ -497,7 +497,7 @@ export function RecognitionEditor({ site, reload }: { site: Site; reload: Reload
           <Field label="Alt text">
             <input value={draft.alt} onChange={(event) => setDraft({ ...draft, alt: event.target.value })} />
           </Field>
-          <Field label="Caption" wide>
+          <Field label="Caption (a YouTube or Vimeo link here shows the video instead of the photo)" wide>
             <textarea rows={3} value={draft.caption} onChange={(event) => setDraft({ ...draft, caption: event.target.value })} />
           </Field>
           <Field label="Extra search words" wide>

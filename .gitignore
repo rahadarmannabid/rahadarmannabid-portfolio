@@ -8,3 +8,8 @@ __pycache__
 *.pyc
 .DS_Store
 backend/storage
+
+# built by production.sh from the site's content
+backend/content
+# the award video, shown from YouTube
+/IC4IR

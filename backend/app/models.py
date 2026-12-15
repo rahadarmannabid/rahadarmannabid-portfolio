@@ -210,6 +210,19 @@ class Message(Base):
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class VisitorQuestion(Base):
+    """A question someone asked in the visitors' chat, and what it answered. Shown in /admin under Questions."""
+
+    __tablename__ = "visitor_questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[str] = mapped_column(String(40), default="")  # random per chat, to tell follow-ups apart; not an identity
+    question: Mapped[str] = mapped_column(Text, default="")
+    answer: Mapped[str] = mapped_column(Text, default="")  # empty when the chat could not answer, or the visitor left first
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class Theme(Base):
     """Look-and-layout settings the assistant can change. One row."""
 

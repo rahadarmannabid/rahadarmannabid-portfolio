@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from ..assistant import agent, content, files, llm, visitor, web
@@ -17,7 +17,7 @@ from ..auth import (
     verify_password,
 )
 from ..database import ASSISTANT_PASSWORD_EVERY_CHANGE, OPENROUTER_MODEL, VISITOR_CHAT_ENABLED, SessionLocal, get_db
-from ..models import ChatMessage, Conversation, Memory, Proposal, Revision, StoredFile
+from ..models import ChatMessage, Conversation, Memory, Proposal, Revision, StoredFile, VisitorQuestion
 
 router = APIRouter(prefix="/api/assistant")
 log = logging.getLogger(__name__)
@@ -41,6 +41,7 @@ class VisitorTurn(BaseModel):
 class AskIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     history: list[VisitorTurn] = Field(default_factory=list, max_length=40)
+    chat_id: str = Field("", max_length=40)
 
 
 class ApplyIn(BaseModel):
@@ -61,7 +62,10 @@ def status(request: Request):
 
 @router.post("/ask")
 async def ask(body: AskIn, request: Request):
-    """The visitors' chat: no password, read-only, answers only from the site's content."""
+    """The visitors' chat: no password, read-only, answers only from the site's content. Every question is logged."""
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Write a question first.")
     if not (VISITOR_CHAT_ENABLED and llm.configured()):
         raise HTTPException(status_code=404, detail="The chat is turned off")
     try:
@@ -72,7 +76,10 @@ async def ask(body: AskIn, request: Request):
     async def events():
         db = SessionLocal()
         try:
-            async for event in visitor.run(db, [turn.model_dump() for turn in body.history], body.text.strip()):
+            question_id = _log_question(db, body.chat_id, text)  # first, so it is kept even if answering fails
+            async for event in visitor.run(db, [turn.model_dump() for turn in body.history], text):
+                if event["type"] == "text":
+                    _log_answer(db, question_id, event["text"])
                 yield _sse(event)
         except Exception:
             log.exception("Visitor chat failed")
@@ -82,6 +89,30 @@ async def ask(body: AskIn, request: Request):
             db.close()
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def _log_question(db: Session, chat_id: str, text: str) -> int | None:
+    """Save a visitor's question. A logging problem must never stop the visitor from getting an answer."""
+    try:
+        row = VisitorQuestion(chat_id=chat_id, question=text)
+        db.add(row)
+        db.commit()
+        return row.id
+    except Exception:
+        db.rollback()
+        log.exception("Could not log a visitor's question")
+        return None
+
+
+def _log_answer(db: Session, question_id: int | None, answer: str) -> None:
+    if question_id is None:
+        return
+    try:
+        db.execute(update(VisitorQuestion).where(VisitorQuestion.id == question_id).values(answer=answer))
+        db.commit()
+    except Exception:
+        db.rollback()
+        log.exception("Could not log the answer to a visitor's question")
 
 
 @router.post("/unlock")

@@ -160,6 +160,13 @@ class RecognitionOut(RecognitionIn):
     id: int
     sort_order: int = 0
 
+    @computed_field
+    @property
+    def video_embed(self) -> str:
+        """The player address for the first YouTube or Vimeo link in the caption. Shown instead of the photo."""
+        links = (word for word in self.caption.split() if word.startswith(("http://", "https://")))
+        return next(filter(None, map(video_embed, links)), "")
+
     model_config = {"from_attributes": True}
 
 
@@ -334,6 +341,17 @@ class MessageOut(BaseModel):
     email: str
     reason: str
     message: str
+    created_at: datetime
+    is_read: bool
+
+    model_config = {"from_attributes": True}
+
+
+class VisitorQuestionOut(BaseModel):
+    id: int
+    chat_id: str
+    question: str
+    answer: str
     created_at: datetime
     is_read: bool
 

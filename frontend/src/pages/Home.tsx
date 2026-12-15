@@ -145,7 +145,7 @@ export function Home() {
     setTopic("all");
     setQuery("");
     setOpen((current) => ({ ...current, [`pub-${id}`]: true }));
-    window.setTimeout(() => document.getElementById(`pub-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    window.setTimeout(() => document.getElementById(`pub-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   if (error) return <p className="load-error">The site could not be loaded. {error}</p>;
@@ -158,34 +158,36 @@ export function Home() {
     <div className="page" style={themeStyle(theme, accent)}>
       {theme.custom_css && <style>{theme.custom_css}</style>}
       <Header profile={site.profile} query={query} onQuery={onQuery} onSearch={() => setTab(tabs.some((item) => item.id === "pubs") ? "pubs" : tab)} />
-      <div className="layout" id="top">
-        <ProfileAside profile={site.profile} socialLinks={site.social_links} news={site.news} showNews={theme.show_news !== false} />
-        <main className="main">
-          {theme.show_about !== false && <About paragraphs={site.profile.about} />}
-          <Blocks blocks={site.blocks || []} placement="after_about" />
-          {theme.show_contact !== false && (
-            <ContactCard
-              blurb={site.profile.contact_blurb}
-              calendlyUrl={site.profile.calendly_url}
-              labLogo={site.profile.lab_logo_path}
-              universityLogo={site.profile.university_logo_path}
+      <div className="layout-box">
+        <div className="layout" id="top">
+          <ProfileAside profile={site.profile} socialLinks={site.social_links} news={site.news} showNews={theme.show_news !== false} />
+          <main className="main">
+            {theme.show_about !== false && <About site={site} onOpenPaper={onOpenPaper} />}
+            <Blocks blocks={site.blocks || []} placement="after_about" />
+            {theme.show_contact !== false && (
+              <ContactCard
+                blurb={site.profile.contact_blurb}
+                calendlyUrl={site.profile.calendly_url}
+                labLogo={site.profile.lab_logo_path}
+                universityLogo={site.profile.university_logo_path}
+              />
+            )}
+            <WorkTabs
+              site={site}
+              tab={tab}
+              setTab={setTab}
+              query={query}
+              topic={topic}
+              setTopic={setTopic}
+              projTopic={projTopic}
+              setProjTopic={setProjTopic}
+              open={open}
+              toggle={(key) => setOpen((current) => ({ ...current, [key]: !current[key] }))}
+              onOpenPaper={onOpenPaper}
+              tabs={tabs}
             />
-          )}
-          <WorkTabs
-            site={site}
-            tab={tab}
-            setTab={setTab}
-            query={query}
-            topic={topic}
-            setTopic={setTopic}
-            projTopic={projTopic}
-            setProjTopic={setProjTopic}
-            open={open}
-            toggle={(key) => setOpen((current) => ({ ...current, [key]: !current[key] }))}
-            onOpenPaper={onOpenPaper}
-            tabs={tabs}
-          />
-        </main>
+          </main>
+        </div>
       </div>
       <Footer text={site.profile.footer} />
       <ImageZoom theme={site?.theme} />

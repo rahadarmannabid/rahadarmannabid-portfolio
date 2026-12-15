@@ -119,6 +119,17 @@ const RETRY_TEXT = "Try again: continue my last request from where you stopped."
 
 type AskTurn = { role: "user" | "assistant" | "tool" | "error"; text: string };
 const ASK_KEY = "shongshkar-ask";
+const ASK_ID_KEY = "shongshkar-ask-id";
+
+/** A random label for this chat, so the question log can keep follow-up questions together. */
+function askChatId(): string {
+  let id = sessionStorage.getItem(ASK_ID_KEY);
+  if (!id) {
+    id = Math.random().toString(36).slice(2, 12);
+    sessionStorage.setItem(ASK_ID_KEY, id);
+  }
+  return id;
+}
 
 function loadAskTurns(): AskTurn[] {
   try {
@@ -151,7 +162,11 @@ function VisitorChat({ ownerName }: { ownerName: string }) {
 
   async function ask(question: string, earlier: AskTurn[]) {
     if (!question.trim() || busy) return;
-    const history = earlier.filter((turn) => turn.role === "user" || turn.role === "assistant").map(({ role, text }) => ({ role, text }));
+    // The server reads only the last few turns, and rejects longer histories.
+    const history = earlier
+      .filter((turn) => turn.role === "user" || turn.role === "assistant")
+      .slice(-12)
+      .map(({ role, text }) => ({ role, text: text.slice(0, 4000) }));
     setTurns([...earlier, { role: "user", text: question }]);
     setBusy(true);
     setProgress("Thinking…");
@@ -159,7 +174,7 @@ function VisitorChat({ ownerName }: { ownerName: string }) {
       const response = await fetch("/api/assistant/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: question.slice(0, 2000), history }),
+        body: JSON.stringify({ text: question.slice(0, 2000), history, chat_id: askChatId() }),
       });
       if (!response.ok || !response.body) {
         let detail = "The chat is not available right now.";
@@ -289,7 +304,7 @@ function VisitorChat({ ownerName }: { ownerName: string }) {
             }}
           />
           <div className="ai-input-bar">
-            <span className="ai-hint">Answers come from this site only, and can contain mistakes.</span>
+            <span className="ai-hint ai-hint-wrap">Answers come from this site only, and can contain mistakes. Questions are saved.</span>
             <button type="submit" className="ai-send" disabled={!text.trim() || busy} title="Send">
               {Icon.send()}
             </button>
@@ -441,7 +456,7 @@ function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void
   const [shown, setShown] = useState(ownerAccess);
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem(COLLAPSED_KEY);
-    return saved === null ? window.innerWidth < 900 || !ownerAccess : saved === "1";
+    return saved === null ? window.innerWidth <= 1180 || !ownerAccess : saved === "1";
   });
   const [width, setWidth] = useState(() => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, readNumber(WIDTH_KEY, 400))));
   const [resizing, setResizing] = useState(false);
@@ -855,7 +870,7 @@ function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void
   if (collapsed) {
     return (
       <aside className="ai-rail" aria-label="Shongshkar assistant (collapsed)">
-        <button type="button" className="ai-rail-btn ai-rail-main" onClick={() => setCollapsed(false)} title="Open Shongshkar (Ctrl/Cmd+Shift+E)">
+        <button type="button" className="ai-rail-btn ai-rail-main" onClick={() => setCollapsed(false)} aria-label="Open Shongshkar" title="Open Shongshkar (Ctrl/Cmd+Shift+E)">
           {Icon.spark(18)}
           {pending > 0 && <span className="ai-rail-badge">{pending}</span>}
         </button>
@@ -906,6 +921,7 @@ function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void
               title="New chat"
               onClick={() => {
                 sessionStorage.removeItem(ASK_KEY);
+                sessionStorage.removeItem(ASK_ID_KEY);
                 setAskKey((key) => key + 1);
               }}
             >

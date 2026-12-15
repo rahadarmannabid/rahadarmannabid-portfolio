@@ -27,6 +27,31 @@ All settings live in one `.env` file in the project folder (next to `backend/` a
 
 The first launch copies the mockup’s text and images into the database, so the page starts out looking like the design. Replace any of it in the editor: profile, Calendly link, logos, photos, news, topics, publications, projects, recognitions, mentorship, courses, hobbies, and the message inbox.
 
+## Publish a new version
+
+    ./production.sh "What I changed"
+
+Commits everything, builds the image for Intel/AMD and ARM, tests it, and pushes it to Docker Hub
+(`rahadarmannabid/rahadarmannabid-portfolio`) and the code to GitHub, with the same new tag: v1, v2, v3…
+Both are public. The image contains the code and the content visitors see, never `.env`, messages,
+visitor questions or the assistant's chats.
+
+On the server, put `docker-compose.yml` and a `.env` in one folder. Set your own `ADMIN_PASSWORD` and
+`SESSION_SECRET` there: the site will not start with the sample values. Then, for every new version:
+
+    docker compose pull && docker compose up -d
+
+The site is on port 8000. The content of each new image replaces the live content, so edit on your own
+computer and publish. If you edit on the live site at `/admin` instead, set `CONTENT_FROM_IMAGE=false` in `.env`.
+Behind a reverse proxy, set `FORWARDED_ALLOW_IPS` so the chat's limits count each visitor separately.
+Automatic backups and the assistant's screenshots do not run in the container.
+
+## Visitor questions
+
+Every question a visitor asks the chat is saved with its answer, and listed at `/admin` under Questions.
+Questions are saved even when the chat could not answer. No name or address is stored.
+Questions refused by the hourly or daily limit are not saved.
+
 ## Backups
 
 While the backend runs, it backs up the site within 5 minutes of any change (and at startup), into each

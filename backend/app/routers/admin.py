@@ -2,7 +2,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,7 @@ from ..models import (
     Recognition,
     SocialLink,
     Topic,
+    VisitorQuestion,
 )
 from ..schemas import (
     CourseIn,
@@ -49,6 +50,7 @@ from ..schemas import (
     ReorderIn,
     TopicIn,
     TopicOut,
+    VisitorQuestionOut,
 )
 
 router = APIRouter(prefix="/api/admin")
@@ -178,6 +180,27 @@ def read_message(item_id: int, request: Request, db: Session = Depends(get_db)):
 def delete_message(item_id: int, request: Request, db: Session = Depends(get_db)):
     require_admin(request)
     remove_item(db, Message, item_id)
+
+
+@router.get("/questions", response_model=list[VisitorQuestionOut])
+def list_questions(request: Request, db: Session = Depends(get_db)):
+    """What visitors asked the chat, newest first."""
+    require_admin(request)
+    return list(db.scalars(select(VisitorQuestion).order_by(VisitorQuestion.id.desc()).limit(1000)).all())
+
+
+@router.post("/questions/read", status_code=204)
+def read_questions(body: ReorderIn, request: Request, db: Session = Depends(get_db)):
+    """Mark the given questions as read."""
+    require_admin(request)
+    db.execute(update(VisitorQuestion).where(VisitorQuestion.id.in_(body.ids)).values(is_read=True))
+    db.commit()
+
+
+@router.delete("/questions/{item_id}", status_code=204)
+def delete_question(item_id: int, request: Request, db: Session = Depends(get_db)):
+    require_admin(request)
+    remove_item(db, VisitorQuestion, item_id)
 
 
 def register(path: str, model, schema_in, schema_out):

@@ -1,0 +1,23 @@
+# On the server: put this file and your .env in one folder, then:
+#   docker compose pull && docker compose up -d
+services:
+  site:
+    image: rahadarmannabid/rahadarmannabid-portfolio:${TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # true: each new image's content replaces the live site's content (messages and questions stay).
+      # false: the live site keeps its own content, for when you edit it there at /admin.
+      CONTENT_FROM_IMAGE: ${CONTENT_FROM_IMAGE:-true}
+      # Behind a reverse proxy: its address, so the chat's limits count each visitor separately.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    volumes:
+      - ./.env:/app/.env:ro
+      - data:/app/backend/data
+      - uploads:/app/backend/uploads
+      - storage:/app/backend/storage
+volumes:
+  data:
+  uploads:
+  storage:

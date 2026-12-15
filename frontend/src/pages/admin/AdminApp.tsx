@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
-import type { Message, Site } from "../../types";
+import type { Message, Site, VisitorQuestion } from "../../types";
 import { CourseEditor, HobbyEditor, MentorshipEditor, PeopleEditor, BlockEditor, NewsEditor, ProfileEditor, ProjectEditor, PublicationEditor, RecognitionEditor, TopicEditor } from "./editors";
 
 const SECTIONS = [
@@ -17,6 +17,7 @@ const SECTIONS = [
   ["courses", "Courses"],
   ["hobbies", "Hobbies"],
   ["messages", "Messages"],
+  ["questions", "Questions"],
 ] as const;
 
 type Section = (typeof SECTIONS)[number][0];
@@ -25,14 +26,20 @@ export function AdminApp() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [site, setSite] = useState<Site | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [questions, setQuestions] = useState<VisitorQuestion[]>([]);
   const [section, setSection] = useState<Section>("profile");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   async function load() {
-    const [nextSite, nextMessages] = await Promise.all([api<Site>("/api/site"), api<Message[]>("/api/admin/messages")]);
+    const [nextSite, nextMessages, nextQuestions] = await Promise.all([
+      api<Site>("/api/site"),
+      api<Message[]>("/api/admin/messages"),
+      api<VisitorQuestion[]>("/api/admin/questions"),
+    ]);
     setSite(nextSite);
     setMessages(nextMessages);
+    setQuestions(nextQuestions);
   }
 
   useEffect(() => {
@@ -79,7 +86,10 @@ export function AdminApp() {
   }
 
   if (!site) return <p className="status">Loading…</p>;
-  const unread = messages.filter((message) => !message.is_read).length;
+  const unread: Partial<Record<Section, number>> = {
+    messages: messages.filter((item) => !item.is_read).length,
+    questions: questions.filter((item) => !item.is_read).length,
+  };
 
   return (
     <div className="admin-body">
@@ -89,7 +99,7 @@ export function AdminApp() {
           {SECTIONS.map(([id, label]) => (
             <button key={id} type="button" className={section === id ? "on" : ""} onClick={() => setSection(id)}>
               {label}
-              {id === "messages" && unread ? ` (${unread})` : ""}
+              {unread[id] ? ` (${unread[id]})` : ""}
             </button>
           ))}
           <Link to="/">View site</Link>
@@ -111,9 +121,72 @@ export function AdminApp() {
           {section === "courses" && <CourseEditor site={site} reload={load} />}
           {section === "hobbies" && <HobbyEditor site={site} reload={load} />}
           {section === "messages" && <Messages items={messages} reload={load} />}
+          {section === "questions" && <Questions items={questions} reload={load} />}
         </main>
       </div>
     </div>
+  );
+}
+
+/** The server stores times in UTC, without saying so. */
+function when(value: string) {
+  return new Date(`${value}Z`).toLocaleString();
+}
+
+function Questions({ items, reload }: { items: VisitorQuestion[]; reload: () => Promise<void> }) {
+  if (!items.length) return <p className="hint">No questions yet. Whatever visitors ask the chat on your site is saved here.</p>;
+  const unread = items.filter((item) => !item.is_read).map((item) => item.id);
+  const markRead = (ids: number[]) => api("/api/admin/questions/read", { method: "POST", body: JSON.stringify({ ids }) }).then(reload);
+  return (
+    <>
+      <div className="inline">
+        <p className="hint">What visitors asked the chat, newest first. Questions with the same chat code came from one conversation.</p>
+        {unread.length > 0 && (
+          <button type="button" className="ghost" onClick={() => markRead(unread)}>
+            Mark all read
+          </button>
+        )}
+      </div>
+      <ul className="editor-list">
+        {items.map((item) => (
+          <li key={item.id} className={item.is_read ? "message" : "message unread"}>
+            <div className="question">
+              <p>
+                <strong>{item.question}</strong>
+              </p>
+              <p className="hint">
+                {when(item.created_at)}
+                {item.chat_id && ` · chat ${item.chat_id.slice(0, 5)}`}
+              </p>
+              {item.answer ? (
+                <details>
+                  <summary>Answer</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ) : (
+                <p className="error">Not answered</p>
+              )}
+            </div>
+            <span className="actions">
+              {!item.is_read && (
+                <button type="button" className="ghost" onClick={() => markRead([item.id])}>
+                  Mark read
+                </button>
+              )}
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  if (window.confirm("Delete this question?")) api(`/api/admin/questions/${item.id}`, { method: "DELETE" }).then(reload);
+                }}
+              >
+                Delete
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -128,7 +201,7 @@ function Messages({ items, reload }: { items: Message[]; reload: () => Promise<v
               <strong>{item.name}</strong> · {item.email}
             </p>
             <p>
-              {item.reason} · {new Date(item.created_at).toLocaleString()}
+              {item.reason} · {when(item.created_at)}
             </p>
             <p>{item.message}</p>
           </div>
