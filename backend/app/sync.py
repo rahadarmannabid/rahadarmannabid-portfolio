@@ -1,7 +1,7 @@
 """Keeps the site on this computer and the hosted site the same, in both directions.
 
 The hosted site cannot reach this computer, so this computer does the work: while it runs with SYNC_URL
-set, it compares three versions every 30 seconds: the content here, the content there, and how both were
+set, it compares three versions when it starts and then every hour (SYNC_EVERY_MINUTES): the content here, the content there, and how both were
 at the last sync. Whatever changed on only one side is copied to the other, field by field, so an edit to
 a paper here and an edit to another paper (or another field) there are both kept. If the same field was
 changed on both sides, the hosted site wins. If one side deleted an item and the other edited it, it stays.
@@ -26,6 +26,7 @@ import os
 import re
 import sys
 import threading
+import time
 from urllib.parse import urlparse
 
 import httpx
@@ -41,7 +42,8 @@ log = logging.getLogger(__name__)
 
 SYNC_URL = os.environ.get("SYNC_URL", "").strip().rstrip("/")
 SYNC_TOKEN = os.environ.get("SYNC_TOKEN", "").strip()
-EVERY = 30
+EVERY = 60 * max(1.0, float(os.environ.get("SYNC_EVERY_MINUTES", "").strip() or 60))
+RETRY = min(EVERY, 5 * 60)  # after a failure, such as being offline
 BASE_FILE = DATA_DIR / "sync-base.json"
 MEDIA_NAME = re.compile(r"[\w-]+\.(?:png|jpe?g|gif|webp|svg|pdf|txt|md)", re.IGNORECASE)
 MAX_MEDIA = 60 * 1024 * 1024
@@ -239,16 +241,20 @@ async def run_forever() -> None:
         return  # the hosted site only answers, even if it got a copy of this computer's .env
     last = ""
     while True:
+        wait = EVERY
         try:
             result = await asyncio.to_thread(sync_once)
             if result.startswith("Synced") or last:
                 log.warning(result)
             last = ""
         except Exception as err:  # offline, or the server is restarting: say it once, keep trying
+            wait = RETRY
             if str(err) != last:
                 last = str(err)
                 log.error("Sync with the hosted site failed: %s", err)
-        await asyncio.sleep(EVERY)
+        due = time.time() + wait  # by the clock, so time the computer spends asleep counts too
+        while time.time() < due:
+            await asyncio.sleep(min(30, wait))
 
 
 if __name__ == "__main__":

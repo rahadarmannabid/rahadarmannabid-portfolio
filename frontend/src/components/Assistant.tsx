@@ -29,12 +29,13 @@ type Memory = { id: number; text: string };
 type Attachment = { key: string; name: string; file?: StoredFile; error?: string };
 type View = "ask" | "chat" | "history" | "memory";
 
-// On your own computer the sidebar is always there. On a public address it stays hidden from visitors
-// until you add ?edit to the URL or press Ctrl/Cmd+Shift+E.
+// On your own computer the editing side is always there. On a public address visitors get only the questions side:
+// the owner opens editing with the lock button in the header (or ?edit in the URL) and the password, and from
+// then on this browser shows the Edit tab.
 const IS_LOCAL = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(window.location.hostname);
 // The assistant's own screenshots load the page with ?capture=1: leave the sidebar out of them.
 const IS_CAPTURE = new URLSearchParams(window.location.search).has("capture");
-const SHOWN_KEY = "assistant-shown"; // the owner opened the editing side in this tab
+const SHOWN_KEY = "assistant-shown"; // the editing side was opened in this tab, or (in localStorage) unlocked in this browser
 const VIEW_KEY = "shongshkar-view";
 const IS_EDIT_LINK = new URLSearchParams(window.location.search).has("edit");
 const COLLAPSED_KEY = "assistant-collapsed";
@@ -451,8 +452,8 @@ export function Assistant(props: { onChanged: () => void; ownerName?: string }) 
 
 function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void; ownerName?: string }) {
   const [status, setStatus] = useState<Status | null>(null);
-  // The editing side is offered only to the owner: on this computer, through a ?edit link, or once unlocked.
-  const [ownerAccess, setOwnerAccess] = useState(IS_LOCAL || IS_EDIT_LINK || !!sessionStorage.getItem(SHOWN_KEY));
+  // The editing side is offered only to the owner: on this computer, through the lock button or a ?edit link, or once unlocked.
+  const [ownerAccess, setOwnerAccess] = useState(IS_LOCAL || IS_EDIT_LINK || !!sessionStorage.getItem(SHOWN_KEY) || !!localStorage.getItem(SHOWN_KEY));
   const [shown, setShown] = useState(ownerAccess);
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem(COLLAPSED_KEY);
@@ -492,6 +493,7 @@ function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void
         if (next.unlocked) {
           setShown(true);
           setOwnerAccess(true);
+          localStorage.setItem(SHOWN_KEY, "1");
         } else if (next.visitor_chat) setShown(true);
         if (!next.visitor_chat) setView((current) => (current === "ask" ? "chat" : current));
         return next;
@@ -926,6 +928,20 @@ function AssistantSidebar({ onChanged, ownerName = "" }: { onChanged: () => void
               }}
             >
               {Icon.plus()}
+            </button>
+          )}
+          {!ownerAccess && status && (
+            <button
+              type="button"
+              className="ai-icon-btn"
+              aria-label="Edit this site (owner only)"
+              title="Edit this site (owner only)"
+              onClick={() => {
+                setOwnerAccess(true);
+                setView("chat");
+              }}
+            >
+              {Icon.lock()}
             </button>
           )}
           {unlocked && view !== "ask" && (

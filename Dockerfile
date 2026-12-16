@@ -11,13 +11,17 @@ WORKDIR /app/backend
 COPY backend/requirements.txt ./
 # playwright is only for the assistant's screenshots, which need Chrome; without it the image is much smaller
 RUN grep -v playwright requirements.txt > /tmp/r.txt && pip install --no-cache-dir -r /tmp/r.txt
-COPY backend/ ./
-COPY --from=frontend /site/dist /app/frontend/dist
 # Backups are off here: they are made for the computer the site is edited on.
 # FORWARDED_ALLOW_IPS: private addresses, where a host's proxy is, so the chat's limits count each visitor separately.
 ENV PYTHONUNBUFFERED=1 SERVE_FRONTEND=/app/frontend/dist DATA_ROOT=/data BACKUP_DIRS=off HOME=/tmp \
     FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
 RUN useradd --no-create-home site
+# The big files first and on their own, the code last: a push sends only the layers from the first change on.
+COPY backend/content/media ./content/media
+COPY backend/seed_assets ./seed_assets
+COPY backend/content/site.json ./content/
+COPY backend/app ./app
+COPY --from=frontend /site/dist /app/frontend/dist
 # Keep this between versions: the database, images and PDFs, and the assistant's files.
 VOLUME /data
 EXPOSE 8000

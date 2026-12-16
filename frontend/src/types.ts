@@ -1,5 +1,7 @@
 export type Author = { name: string; photo: string; highlight: boolean };
 
+export type MediaItem = { image_path: string; video_url: string; caption: string; video_embed?: string };
+
 export type PaperLink = { publication_id: number; label: string };
 
 export type Profile = {
@@ -59,6 +61,7 @@ export type Publication = {
   pdf_url: string;
   live_url: string;
   source_url: string;
+  media: MediaItem[];
   sort_order: number;
 };
 
@@ -76,6 +79,7 @@ export type Project = {
   pdf_url: string;
   live_url: string;
   source_url: string;
+  media: MediaItem[];
   sort_order: number;
 };
 

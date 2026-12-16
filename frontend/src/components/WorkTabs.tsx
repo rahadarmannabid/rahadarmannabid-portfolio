@@ -8,7 +8,7 @@ import { TravelMap } from "./TravelMap";
 import { ProjectCard } from "./ProjectCard";
 import { PublicationCard } from "./PublicationCard";
 import { RecognitionGrid } from "./RecognitionGrid";
-import { ChipRow } from "./cards";
+import { ChipRow, teamFaces } from "./cards";
 
 export const TABS: { id: TabId; label: string }[] = [
   { id: "pubs", label: "Publications" },
@@ -137,7 +137,7 @@ export function WorkTabs({
           ) : (
             <ol className="cards">
               {pubs.map((item) => (
-                <PublicationCard key={item.id} item={item} tags={tags[item.id]} open={!!open[`pub-${item.id}`]} onToggle={() => toggle(`pub-${item.id}`)} />
+                <PublicationCard key={item.id} item={item} tags={tags[item.id]} faces={teamFaces(site, "papers", item)} open={!!open[`pub-${item.id}`]} onToggle={() => toggle(`pub-${item.id}`)} />
               ))}
             </ol>
           )}
@@ -152,7 +152,7 @@ export function WorkTabs({
           ) : (
             <ol className="cards">
               {projects.map((item) => (
-                <ProjectCard key={item.id} item={item} open={!!open[`proj-${item.id}`]} onToggle={() => toggle(`proj-${item.id}`)} />
+                <ProjectCard key={item.id} item={item} faces={teamFaces(site, "projects", item)} open={!!open[`proj-${item.id}`]} onToggle={() => toggle(`proj-${item.id}`)} />
               ))}
             </ol>
           )}

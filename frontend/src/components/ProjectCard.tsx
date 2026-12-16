@@ -1,32 +1,46 @@
 import type { Project } from "../types";
-import { Abstract, AuthorLine, CoverTile, ResourceLinks, Team, Venue } from "./cards";
+import { AuthorLine, CardTitle, CoverTile, type Face, popupMedia, ResourceLinks, Team, Venue, WorkCard } from "./cards";
+import { WorkDialog } from "./WorkDialog";
 
-export function ProjectCard({ item, open, onToggle }: { item: Project; open: boolean; onToggle: () => void }) {
+export function ProjectCard({ item, faces, open, onToggle }: { item: Project; faces: Face[]; open: boolean; onToggle: () => void }) {
+  const { beside, more } = popupMedia(item.cover_path, item.media);
+  const expandable = !!item.description.trim() || !!beside || more.length > 0;
+  const links = <ResourceLinks pdf={item.pdf_url} live={item.live_url} source={item.source_url} />;
   return (
-    <li className="card" id={`proj-${item.id}`} style={{ ["--card-color" as string]: item.color }}>
+    <WorkCard id={`proj-${item.id}`} color={item.color} expandable={expandable} onToggle={onToggle}>
       <CoverTile
         color={item.color}
         image={item.cover_path}
         title={item.tile_title || item.title}
         summary={item.summary}
-        open={open}
-        onToggle={onToggle}
-        label={`Show abstract: ${item.title}`}
+        media={item.media}
       />
       <div className="card-main">
         <div className="card-body">
-          <h3>
-            <button type="button" aria-expanded={open} onClick={onToggle}>
-              {item.title}
-            </button>
-          </h3>
+          <CardTitle expandable={expandable} open={open} onToggle={onToggle}>
+            {item.title}
+          </CardTitle>
           <AuthorLine authors={item.authors} />
           <Venue text={item.year_label} />
-          <ResourceLinks pdf={item.pdf_url} live={item.live_url} source={item.source_url} />
+          {links}
         </div>
-        <Team authors={item.authors} />
+        <Team faces={faces} />
       </div>
-      {open && <Abstract color={item.color} kicker="About this project" text={item.description} />}
-    </li>
+      {open && expandable && (
+        <WorkDialog
+          color={item.color}
+          title={item.title}
+          heading={item.title}
+          authors={item.authors}
+          venue={item.year_label}
+          links={links}
+          kicker="About this project"
+          text={item.description}
+          beside={beside}
+          more={more}
+          onClose={onToggle}
+        />
+      )}
+    </WorkCard>
   );
 }

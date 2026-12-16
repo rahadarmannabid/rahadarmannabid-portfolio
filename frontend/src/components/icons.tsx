@@ -136,14 +136,6 @@ export function CalendarIcon(props: IconProps) {
   );
 }
 
-export function ArrowIcon(props: IconProps) {
-  return (
-    <Svg width="20" height="20" strokeWidth="2.2" {...props}>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </Svg>
-  );
-}
-
 export function TeamIcon(props: IconProps) {
   return (
     <Svg width="14" height="14" strokeWidth="2" {...props}>
@@ -151,14 +143,6 @@ export function TeamIcon(props: IconProps) {
       <path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5" />
       <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .8 3.2 2.6 3.5 5.2" />
     </Svg>
-  );
-}
-
-export function QuoteIcon({ color }: { color: string }) {
-  return (
-    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24">
-      <path d="M4 18v-5c0-4 2-7 6-8l1 2c-2 .8-3 2.4-3 4h3v7zM13 18v-5c0-4 2-7 6-8l1 2c-2 .8-3 2.4-3 4h3v7z" fill={color} />
-    </svg>
   );
 }
 

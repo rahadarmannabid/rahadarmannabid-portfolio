@@ -20,6 +20,12 @@ say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\n\033[31mStopped: %s\033[0m\n' "$*" >&2; exit 1; }
 
 # ---- 1. Checks ----
+LOCK=".git/release.lock" # two releases at once would fight over the number and the upload
+if ! mkdir "$LOCK" 2>/dev/null; then
+  if kill -0 "$(cat "$LOCK/pid" 2>/dev/null || echo 0)" 2>/dev/null && [ -s "$LOCK/pid" ]; then fail "Another release is already running."; fi
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
 docker info >/dev/null 2>&1 || fail "Docker is not running. Open Docker Desktop and try again."
 [ -x backend/.venv/bin/python ] || fail "Run ./start.sh once first, to set up the backend."
 BRANCH="$(git symbolic-ref --short HEAD)" || fail "Not on a git branch."
@@ -70,7 +76,7 @@ fi
 docker buildx inspect "$BUILDER" >/dev/null 2>&1 || docker buildx create --name "$BUILDER" --driver docker-container >/dev/null
 say "Building and testing the image"
 docker buildx build --builder "$BUILDER" --load -t "$IMAGE:$TAG" .
-trap 'docker rm -f "$TEST_NAME" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -f "$TEST_NAME" >/dev/null 2>&1 || true; rm -rf "$LOCK"' EXIT
 docker rm -f "$TEST_NAME" >/dev/null 2>&1 || true
 docker run -d --name "$TEST_NAME" -p 127.0.0.1::8000 -e ADMIN_PASSWORD=release-test -e SESSION_SECRET=release-test "$IMAGE:$TAG" >/dev/null
 ADDRESS="http://$(docker port "$TEST_NAME" 8000 | head -1)"

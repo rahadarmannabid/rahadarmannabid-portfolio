@@ -33,6 +33,7 @@ export function publicationText(item: Publication, topics: Topic[], tags: string
     item.venue,
     item.abstract,
     String(item.year),
+    ...item.media.map((entry) => entry.caption),
     ...item.authors.map((author) => author.name),
     ...topicLabels(item.topic_slugs, topics),
   ].join(" ");
@@ -45,6 +46,7 @@ export function projectText(item: Project, topics: Topic[]) {
     item.summary,
     item.year_label,
     item.description,
+    ...item.media.map((entry) => entry.caption),
     ...item.authors.map((author) => author.name),
     ...topicLabels(item.topic_slugs, topics),
   ].join(" ");

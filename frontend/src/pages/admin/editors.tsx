@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useState } from "react";
 import { api, uploadFile } from "../../api";
-import type { Author, Block, Course, Hobby, Mentorship, Person, NewsItem, PaperLink, Profile, Project, Publication, Recognition, Site, SocialLink, Topic } from "../../types";
+import type { Author, Block, Course, Hobby, MediaItem, Mentorship, Person, NewsItem, PaperLink, Profile, Project, Publication, Recognition, Site, SocialLink, Topic } from "../../types";
 
 type Reload = () => Promise<void>;
 
@@ -87,6 +87,39 @@ function AuthorsFields({ authors, onChange }: { authors: Author[]; onChange: (au
       ))}
       <button type="button" className="ghost" onClick={() => onChange([...authors, { name: "", photo: "", highlight: false }])}>
         Add author
+      </button>
+    </div>
+  );
+}
+
+function MediaFields({ media, onChange }: { media: MediaItem[]; onChange: (media: MediaItem[]) => void }) {
+  function update(index: number, patch: Partial<MediaItem>) {
+    onChange(media.map((entry, itemIndex) => (itemIndex === index ? { ...entry, ...patch } : entry)));
+  }
+  return (
+    <div className="stack">
+      <span className="hint">Shown in the popup that opens when a visitor clicks the card: the first video (or else the cover) beside the title, the rest under Supplementary materials. The first video also gives the card's tile its picture, unless there is a cover. If an entry has both, the video is shown.</span>
+      {media.map((entry, index) => (
+        <div key={index} className="grid-2">
+          <ImageField label="Figure" value={entry.image_path} onChange={(image_path) => update(index, { image_path })} />
+          <Field label="Or a YouTube or Vimeo link">
+            <input value={entry.video_url} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => update(index, { video_url: event.target.value })} />
+          </Field>
+          <Field label="Caption" wide>
+            <input value={entry.caption} onChange={(event) => update(index, { caption: event.target.value })} />
+          </Field>
+          <span className="actions">
+            <button type="button" className="ghost" disabled={index === 0} onClick={() => onChange(move(media, index, -1))}>
+              Up
+            </button>
+            <button type="button" className="danger" onClick={() => onChange(media.filter((_, itemIndex) => itemIndex !== index))}>
+              Remove
+            </button>
+          </span>
+        </div>
+      ))}
+      <button type="button" className="ghost" onClick={() => onChange([...media, { image_path: "", video_url: "", caption: "" }])}>
+        Add figure or video
       </button>
     </div>
   );
@@ -351,10 +384,10 @@ function Collection<T extends { id: number }>({
 const blankNews = { id: 0, when_label: "", text: "", kind: "paper", sort_order: 0 };
 const blankTopic = { id: 0, slug: "", label: "", sort_order: 0 };
 const blankPub: Publication = {
-  id: 0, title: "", tile_title: "", summary: "", year: new Date().getFullYear(), venue: "", abstract: "", color: "#A8326B", cover_path: "", authors: [], topic_slugs: [], pdf_url: "", live_url: "", source_url: "", sort_order: 0,
+  id: 0, title: "", tile_title: "", summary: "", year: new Date().getFullYear(), venue: "", abstract: "", color: "#A8326B", cover_path: "", authors: [], topic_slugs: [], pdf_url: "", live_url: "", source_url: "", media: [], sort_order: 0,
 };
 const blankProject: Project = {
-  id: 0, title: "", tile_title: "", summary: "", year_label: "", description: "", color: "#4F46E5", cover_path: "", authors: [], topic_slugs: [], pdf_url: "", live_url: "", source_url: "", sort_order: 0,
+  id: 0, title: "", tile_title: "", summary: "", year_label: "", description: "", color: "#4F46E5", cover_path: "", authors: [], topic_slugs: [], pdf_url: "", live_url: "", source_url: "", media: [], sort_order: 0,
 };
 const blankRec: Recognition = { id: 0, image_path: "", alt: "", caption: "", search_text: "", sort_order: 0 };
 const blankMentor: Mentorship = { id: 0, name: "", year: "", degree: "", school: "", photo_path: "", work: "", outcome: "", papers: [], sort_order: 0 };
@@ -466,6 +499,7 @@ function WorkFields({
           }
         />
       </Field>
+      <MediaFields media={draft.media} onChange={(media) => setDraft({ ...draft, media })} />
       <TopicChecks topics={topics} selected={draft.topic_slugs} onChange={(topic_slugs) => setDraft({ ...draft, topic_slugs })} />
       <AuthorsFields authors={draft.authors} onChange={(authors) => setDraft({ ...draft, authors })} />
     </div>

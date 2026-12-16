@@ -43,6 +43,9 @@ On the server, put `docker-compose.yml` and a `.env` in one folder. Set your own
 
 The site is on port 8000. A new image updates the code; the live site keeps its own content.
 
+To edit the live site by chatting, open the assistant there, click the lock at the top and enter `ADMIN_PASSWORD`
+(or add `?edit` to the address). After that, this browser shows the Edit tab. Visitors can't edit without the password.
+
 ### Koyeb
 
 Create a Web Service from the Docker image `rahadarmannabid/rahadarmannabid-portfolio:<tag>`, port 8000, one
@@ -53,8 +56,8 @@ saves content edits made while your computer was syncing, and messages and quest
 
 ### Two-way sync
 
-Edit here or on the live site: changes go both ways within about 30 seconds while the backend runs on your
-computer, and catch up at the next start if it was off.
+Edit here or on the live site: changes go both ways every hour (`SYNC_EVERY_MINUTES`) while the backend runs on your
+computer, and catch up at the next start if it was off. To sync right away: `cd backend && .venv/bin/python -m app.sync`
 
 1. Make a token: `openssl rand -hex 32`
 2. Put `SYNC_TOKEN=<token>` in both `.env` files, and `SYNC_URL=https://your-site` only in the one on your computer.

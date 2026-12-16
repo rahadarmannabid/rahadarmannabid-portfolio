@@ -78,6 +78,7 @@ class Publication(Base):
     pdf_url: Mapped[str] = mapped_column(String(500), default="")
     live_url: Mapped[str] = mapped_column(String(500), default="")
     source_url: Mapped[str] = mapped_column(String(500), default="")
+    media: Mapped[list] = mapped_column(JSON, default=list)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -97,6 +98,7 @@ class Project(Base):
     pdf_url: Mapped[str] = mapped_column(String(500), default="")
     live_url: Mapped[str] = mapped_column(String(500), default="")
     source_url: Mapped[str] = mapped_column(String(500), default="")
+    media: Mapped[list] = mapped_column(JSON, default=list)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 

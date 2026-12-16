@@ -11,6 +11,38 @@ class Author(BaseModel):
     highlight: bool = False
 
 
+class MediaItem(BaseModel):
+    """A figure or a video shown when a publication or project card is opened."""
+
+    image_path: str = ""
+    video_url: str = ""
+    caption: str = ""
+
+    @field_validator("video_url")
+    @classmethod
+    def _video(cls, value: str) -> str:
+        value = value.strip()
+        if value and video_embed(value) is None:
+            raise ValueError("Use a YouTube or Vimeo video link")
+        return value
+
+
+class MediaItemOut(MediaItem):
+    @computed_field
+    @property
+    def video_embed(self) -> str:
+        return video_embed(self.video_url) or "" if self.video_url else ""
+
+
+class WithMedia(BaseModel):
+    media: list[MediaItem] = Field(default_factory=list)
+
+    @field_validator("media", mode="before")
+    @classmethod
+    def _no_media(cls, value):
+        return value or []  # rows saved before this field existed have no value
+
+
 class PaperLink(BaseModel):
     publication_id: int
     label: str = ""
@@ -104,7 +136,7 @@ class TopicOut(TopicIn):
     model_config = {"from_attributes": True}
 
 
-class PublicationIn(BaseModel):
+class PublicationIn(WithMedia):
     title: str = ""
     tile_title: str = ""
     summary: str = ""
@@ -122,12 +154,13 @@ class PublicationIn(BaseModel):
 
 class PublicationOut(PublicationIn):
     id: int
+    media: list[MediaItemOut] = Field(default_factory=list)
     sort_order: int = 0
 
     model_config = {"from_attributes": True}
 
 
-class ProjectIn(BaseModel):
+class ProjectIn(WithMedia):
     title: str = ""
     tile_title: str = ""
     summary: str = ""
@@ -144,6 +177,7 @@ class ProjectIn(BaseModel):
 
 class ProjectOut(ProjectIn):
     id: int
+    media: list[MediaItemOut] = Field(default_factory=list)
     sort_order: int = 0
 
     model_config = {"from_attributes": True}
