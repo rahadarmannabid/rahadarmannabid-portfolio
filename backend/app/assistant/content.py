@@ -11,6 +11,7 @@ from ..models import (
     Course,
     Hobby,
     Block,
+    GroupPhoto,
     Mentorship,
     NewsItem,
     Person,
@@ -27,6 +28,7 @@ from ..schemas import (
     CourseIn,
     HobbyIn,
     BlockIn,
+    GroupPhotoIn,
     MentorshipIn,
     NewsIn,
     PersonIn,
@@ -46,6 +48,7 @@ SECTIONS: dict[str, tuple[Any, type[BaseModel]]] = {
     "mentorships": (Mentorship, MentorshipIn),
     "people": (Person, PersonIn),
     "blocks": (Block, BlockIn),
+    "group_photos": (GroupPhoto, GroupPhotoIn),
     "courses": (Course, CourseIn),
     "hobbies": (Hobby, HobbyIn),
 }
@@ -60,6 +63,7 @@ LABEL_FIELDS = {
     "mentorships": "name",
     "people": "name",
     "blocks": "title",
+    "group_photos": "title",
     "courses": "name",
     "hobbies": "place_name",
 }
@@ -435,7 +439,7 @@ def apply_operations(db: Session, operations: list[dict], label: str) -> Revisio
 
 # ---------- undo ----------
 
-SNAPSHOT_MODELS = [Profile, SocialLink, NewsItem, Topic, Publication, Project, Recognition, Mentorship, Person, Block, Course, Hobby, Theme]
+SNAPSHOT_MODELS = [Profile, SocialLink, NewsItem, Topic, Publication, Project, Recognition, Mentorship, Person, Block, GroupPhoto, Course, Hobby, Theme]
 KEEP_REVISIONS = 100
 
 

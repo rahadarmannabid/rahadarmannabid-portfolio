@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import type { Message, Site, VisitorQuestion } from "../../types";
-import { CourseEditor, HobbyEditor, MentorshipEditor, PeopleEditor, BlockEditor, NewsEditor, ProfileEditor, ProjectEditor, PublicationEditor, RecognitionEditor, TopicEditor } from "./editors";
+import { CourseEditor, GroupPhotoEditor, HobbyEditor, MentorshipEditor, PeopleEditor, BlockEditor, NewsEditor, ProfileEditor, ProjectEditor, PublicationEditor, RecognitionEditor, TopicEditor } from "./editors";
 
 const SECTIONS = [
   ["profile", "Profile"],
@@ -12,6 +12,7 @@ const SECTIONS = [
   ["projects", "Projects"],
   ["recognitions", "Recognitions"],
   ["people", "Team"],
+  ["group_photos", "Group photos"],
   ["blocks", "Blocks"],
   ["mentorships", "Mentorship"],
   ["courses", "Courses"],
@@ -116,6 +117,7 @@ export function AdminApp() {
           {section === "projects" && <ProjectEditor site={site} reload={load} />}
           {section === "recognitions" && <RecognitionEditor site={site} reload={load} />}
           {section === "people" && <PeopleEditor site={site} reload={load} />}
+          {section === "group_photos" && <GroupPhotoEditor site={site} reload={load} />}
           {section === "blocks" && <BlockEditor site={site} reload={load} />}
           {section === "mentorships" && <MentorshipEditor site={site} reload={load} />}
           {section === "courses" && <CourseEditor site={site} reload={load} />}

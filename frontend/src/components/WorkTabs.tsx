@@ -3,8 +3,8 @@ import { matchCounts, paperTags, projectText, publicationText, recognitionText }
 import { CourseList } from "./CourseList";
 import { HobbyMap } from "./HobbyMap";
 import { TeamTab } from "./TeamTab";
-import { Blocks, HobbyBlocks } from "./Blocks";
-import { TravelMap } from "./TravelMap";
+import { Blocks, HobbyBlocks, mapInBlock } from "./Blocks";
+import { TravelMap, hasPins } from "./TravelMap";
 import { ProjectCard } from "./ProjectCard";
 import { PublicationCard } from "./PublicationCard";
 import { RecognitionGrid } from "./RecognitionGrid";
@@ -127,7 +127,7 @@ export function WorkTabs({
         })}
       </div>
 
-      <Blocks blocks={site.blocks || []} placement={tab} position="top" />
+      <Blocks blocks={site.blocks || []} placement={tab} position="top" places={site.hobbies} />
 
       {tab === "pubs" && (
         <>
@@ -162,8 +162,8 @@ export function WorkTabs({
       {tab === "recog" && <RecognitionGrid items={recognitions} />}
       {tab === "team" && <TeamTab site={site} query={q} onOpenPaper={onOpenPaper} />}
       {tab === "course" && <CourseList intro={site.profile.courses_intro} items={site.courses} />}
-      {tab === "hobby" && (site.theme?.hobbies_layout || "map") !== "blocks" && (
-        site.hobbies.some((place) => typeof place.latitude === "number" && typeof place.longitude === "number") ? (
+      {tab === "hobby" && (site.theme?.hobbies_layout || "map") !== "blocks" && !mapInBlock(site.blocks || [], site.hobbies) && (
+        hasPins(site.hobbies) ? (
           <TravelMap intro={site.profile.hobbies_intro} places={site.hobbies} />
         ) : (
           <HobbyMap intro={site.profile.hobbies_intro} mapImage={site.profile.map_image_path} places={site.hobbies} />
@@ -172,7 +172,7 @@ export function WorkTabs({
       {tab === "hobby" && site.theme?.hobbies_layout === "blocks" && site.profile.hobbies_intro && <p className="lede">{site.profile.hobbies_intro}</p>}
       {tab === "hobby" && (site.theme?.hobbies_layout === "blocks" || site.theme?.hobbies_layout === "both") && <HobbyBlocks places={site.hobbies} />}
 
-      <Blocks blocks={site.blocks || []} placement={tab} position="bottom" />
+      <Blocks blocks={site.blocks || []} placement={tab} position="bottom" places={site.hobbies} />
     </section>
   );
 }

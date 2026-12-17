@@ -16,6 +16,8 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
+from ddgs import DDGS
+from ddgs.exceptions import DDGSException
 from sqlalchemy.orm import Session
 
 from ..database import BRAVE_SEARCH_API_KEY, TAVILY_API_KEY
@@ -56,7 +58,38 @@ def search_provider() -> str:
         return "tavily"
     if BRAVE_SEARCH_API_KEY:
         return "brave"
-    return "wikipedia"
+    return "free"
+
+
+def _free_search(query: str, limit: int) -> list[dict]:
+    """The whole web without a key: ddgs asks several public search engines. They may refuse when asked too often."""
+    found: list[dict] = []
+    for engine in ("yahoo", "brave", "auto"):  # the ones that answer most reliably first
+        try:
+            answer = DDGS(timeout=10).text(query, max_results=limit + 4, backend=engine)
+            found = [r for r in answer if r.get("href", "").startswith(("http://", "https://"))][:limit]  # ads have no real address
+        except DDGSException:
+            if engine == "auto":
+                raise
+        if found:
+            break
+    return [{"title": r.get("title", ""), "url": r.get("href", ""), "snippet": (r.get("body") or "")[:400]} for r in found]
+
+
+async def search_images(query: str, limit: int = 10) -> dict:
+    """Pictures from the whole web, each with the page it is on. Needs no key."""
+    query = (query or "").strip()
+    if not query:
+        raise WebError("Give something to search for.")
+    try:
+        found = await asyncio.to_thread(lambda: DDGS(timeout=10).images(query, max_results=limit))
+    except DDGSException as err:
+        raise WebError(f"Image search did not work just now ({err}). Use web_search without images and look at the pages' own images.")
+    return {
+        "provider": "free",
+        "query": query,
+        "images": [{"url": r.get("image", ""), "title": (r.get("title") or "")[:150], "page": r.get("url", ""), "size": f"{r.get('width')}x{r.get('height')}"} for r in found],
+    }
 
 
 # ---------- address checks ----------
@@ -122,6 +155,11 @@ async def search(query: str, limit: int = 6) -> dict:
     if not query:
         raise WebError("Give something to search for.")
     provider = search_provider()
+    if provider == "free":
+        try:
+            return {"provider": provider, "query": query, "results": await asyncio.to_thread(_free_search, query, limit)}
+        except DDGSException:
+            provider = "wikipedia"  # better than nothing
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
             if provider == "tavily":
@@ -170,7 +208,7 @@ async def search(query: str, limit: int = 6) -> dict:
         raise WebError(f"Search failed: {err}")
     out: dict = {"provider": provider, "query": query, "results": results}
     if provider == "wikipedia":
-        out["note"] = "Only Wikipedia is searched (no web search key is set). If the owner needs the wider web, tell them to add TAVILY_API_KEY or BRAVE_SEARCH_API_KEY to .env. You can still open any URL with fetch_url."
+        out["note"] = "The free web search did not answer just now, so these are from Wikipedia only. Try again later in this request, or open a likely address with fetch_url."
     return out
 
 
@@ -187,6 +225,7 @@ class _TextExtractor(HTMLParser):
         self.base = base
         self.parts: list[str] = []
         self.links: list[dict] = []
+        self.images: list[dict] = []
         self.title = ""
         self._skip = 0
         self._in_title = False
@@ -200,7 +239,24 @@ class _TextExtractor(HTMLParser):
         if self._main:
             self.main_parts.append(text)
 
+    def _image(self, src: str | None, about: str) -> None:
+        src = (src or "").strip()
+        if not src or src.startswith("data:") or len(self.images) >= 200:
+            return
+        url = urljoin(self.base, src)
+        if urlparse(url).scheme in {"http", "https"} and all(image["url"] != url for image in self.images):
+            self.images.append({"url": url, "about": " ".join(about.split())[:150]})
+
     def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "meta" and (values.get("property") or values.get("name")) in {"og:image", "twitter:image"}:
+            self._image(values.get("content"), "the page's main picture")
+        if tag == "img" and not {values.get("width"), values.get("height")} & {"0", "1"}:  # not a tracking pixel
+            # pages that load pictures while scrolling keep the real address in data-src or srcset
+            srcset = (values.get("srcset") or values.get("data-srcset") or "").strip()
+            largest = srcset.split(", ")[-1].split()[0] if srcset else ""
+            src = values.get("src") or ""
+            self._image(values.get("data-src") or (src if not src.startswith("data:") else "") or largest, values.get("alt") or values.get("title") or "")
         if tag in self.MAIN or dict(attrs).get("role") == "main":
             self._main += 1
         if tag == "title":
@@ -281,15 +337,18 @@ async def fetch_page(url: str, offset: int = 0) -> dict:
     if "html" in content_type or "<html" in text_body[:500].lower():
         parser = _TextExtractor(final)
         parser.feed(text_body)
-        title, text, links = " ".join(parser.title.split()), parser.text(), _rank_links(parser.links)
+        title, text, links, images = " ".join(parser.title.split()), parser.text(), _rank_links(parser.links), parser.images
     else:
-        title, text, links = "", text_body, []
+        title, text, links, images = "", text_body, [], []
     offset = max(0, int(offset or 0))
     result: dict = {"url": final, "title": title, "total_chars": len(text), "offset": offset, "text": text[offset : offset + PAGE_CHARS]}
     if offset + PAGE_CHARS < len(text):
         result["next_offset"] = offset + PAGE_CHARS
     if offset == 0 and links:
         result["links"] = links
+    if offset == 0 and images:
+        # described pictures first: they are the likeliest to be of someone or something
+        result["images"] = sorted(images, key=lambda image: not image["about"])[:40]
     if not text.strip():
         result["note"] = "No readable text: the page may need JavaScript to show its content. Try another source."
     return result

@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useState } from "react";
 import { api, uploadFile } from "../../api";
-import type { Author, Block, Course, Hobby, MediaItem, Mentorship, Person, NewsItem, PaperLink, Profile, Project, Publication, Recognition, Site, SocialLink, Topic } from "../../types";
+import type { Author, Block, Course, GroupPhoto, Hobby, MediaItem, Mentorship, Person, NewsItem, PaperLink, Profile, Project, Publication, Recognition, Site, SocialLink, Topic } from "../../types";
 
 type Reload = () => Promise<void>;
 
@@ -522,6 +522,32 @@ export function ProjectEditor({ site, reload }: { site: Site; reload: Reload }) 
   );
 }
 
+const blankGroupPhoto: GroupPhoto = { id: 0, image_path: "", title: "", description: "", alt: "", focus_y: 50, sort_order: 0 };
+
+export function GroupPhotoEditor({ site, reload }: { site: Site; reload: Reload }) {
+  return (
+    <Collection<GroupPhoto> path="/api/admin/group_photos" items={site.group_photos || []} heading="group photo" blank={blankGroupPhoto} title={(item) => item.title || "Group photo"} reload={reload}>
+      {(draft, setDraft) => (
+        <div className="grid-2">
+          <ImageField label="Photo" value={draft.image_path} onChange={(image_path) => setDraft({ ...draft, image_path })} />
+          <Field label="Title">
+            <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
+          </Field>
+          <Field label="Description" wide>
+            <textarea rows={3} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+          </Field>
+          <Field label="Alt text">
+            <input value={draft.alt} onChange={(event) => setDraft({ ...draft, alt: event.target.value })} />
+          </Field>
+          <Field label="Part of a tall photo to keep (0 = top, 100 = bottom)">
+            <input type="number" min={0} max={100} value={draft.focus_y} onChange={(event) => setDraft({ ...draft, focus_y: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })} />
+          </Field>
+        </div>
+      )}
+    </Collection>
+  );
+}
+
 export function RecognitionEditor({ site, reload }: { site: Site; reload: Reload }) {
   return (
     <Collection<Recognition> path="/api/admin/recognitions" items={site.recognitions} heading="recognition" blank={blankRec} title={(item) => item.caption} reload={reload}>
@@ -600,6 +626,9 @@ export function BlockEditor({ site, reload }: { site: Site; reload: Reload }) {
                 </select>
               </Field>
             )}
+            <Field label="Show the travel map above the text">
+              <input type="checkbox" checked={!!draft.show_map} onChange={(event) => setDraft({ ...draft, show_map: event.target.checked })} />
+            </Field>
             <Field label="Hidden">
               <input type="checkbox" checked={draft.hidden} onChange={(event) => setDraft({ ...draft, hidden: event.target.checked })} />
             </Field>
@@ -610,7 +639,7 @@ export function BlockEditor({ site, reload }: { site: Site; reload: Reload }) {
   );
 }
 
-const blankPerson: Person = { id: 0, name: "", aliases: [], photo_path: "", affiliation: "", role: "", url: "", hidden: false, sort_order: 0 };
+const blankPerson: Person = { id: 0, name: "", aliases: [], photo_path: "", affiliation: "", role: "", email: "", url: "", hidden: false, sort_order: 0 };
 
 export function PeopleEditor({ site, reload }: { site: Site; reload: Reload }) {
   const listed = new Set(site.people.map((person) => person.name.toLowerCase()));
@@ -618,7 +647,7 @@ export function PeopleEditor({ site, reload }: { site: Site; reload: Reload }) {
   return (
     <div className="stack">
       <p className="hint">
-        Co-authors appear on the Team tab automatically. Add someone here only to give them a photo, affiliation, role or link, to merge spellings of
+        Co-authors appear on the Team tab automatically. Add someone here only to give them a photo, affiliation, connection, email or link, to merge spellings of
         their name, to hide them, or to add a lab member without a paper yet. Use exactly the name from the author list.
         {coauthors.length > 0 && ` Co-authors without details: ${coauthors.join(", ")}.`}
       </p>
@@ -642,8 +671,11 @@ export function PeopleEditor({ site, reload }: { site: Site; reload: Reload }) {
             <Field label="Affiliation">
               <input value={draft.affiliation} placeholder="Temple University" onChange={(event) => setDraft({ ...draft, affiliation: event.target.value })} />
             </Field>
-            <Field label="Role">
-              <input value={draft.role} placeholder="PhD Student" onChange={(event) => setDraft({ ...draft, role: event.target.value })} />
+            <Field label="How you are connected">
+              <input value={draft.role} placeholder="PhD supervisor" onChange={(event) => setDraft({ ...draft, role: event.target.value })} />
+            </Field>
+            <Field label="Email (visitors can see it)">
+              <input type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
             </Field>
             <Field label="Link (homepage, Scholar…)">
               <input value={draft.url} onChange={(event) => setDraft({ ...draft, url: event.target.value })} />

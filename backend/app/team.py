@@ -1,7 +1,7 @@
 """The Team tab: everyone the owner has written papers or built projects with, found in the author lists.
 
 Nobody has to be added by hand: a new co-author on a publication shows up on the Team tab. A row in
-the people table adds details (photo, affiliation, role, link), merges spellings of the same name
+the people table adds details (photo, affiliation, role, email, link), merges spellings of the same name
 (aliases), hides someone (hidden), or adds a lab member who has no paper yet.
 """
 
@@ -92,12 +92,18 @@ def build_team(profile: Profile, publications: list[Publication], projects: list
                     affiliation=person.affiliation if person else "",
                     role=person.role if person else "",
                     url=person.url if person else "",
+                    email=person.email if person else "",
                     papers=member["papers"],
                     projects=member["projects"],
                     person_id=person.id if person else None,
                 ),
-                # People with a details row come first, in the order set there; then by how much work is shared.
-                "order": (0, person.sort_order, person.id) if person else (1, -len(member["papers"]) - len(member["projects"]), member["name"].lower()),
+                # Most shared papers first, then most shared projects. Ties: people with a details row, in the order set there, then by name.
+                "order": (
+                    -len(member["papers"]),
+                    -len(member["projects"]),
+                    (0, person.sort_order, person.id) if person else (1, 0, 0),
+                    member["name"].lower(),
+                ),
             }
         )
     team.sort(key=lambda entry: entry["order"])

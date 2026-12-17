@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import type { Block, Hobby } from "../types";
 import { RichText } from "./RichText";
+import { TravelMap, hasPins } from "./TravelMap";
 
 /** Text with blank lines between paragraphs and **bold**. */
 export function Paragraphs({ text }: { text: string }) {
@@ -41,7 +43,8 @@ export function Video({ src, title }: { src: string; title: string }) {
   );
 }
 
-function BlockCard({ title, subtitle, body, image, imagePosition, link, linkLabel, video }: {
+function BlockCard({ title, subtitle, body, image, imagePosition, link, linkLabel, video, map }: {
+  map?: ReactNode;
   video?: string;
   title: string;
   subtitle?: string;
@@ -51,7 +54,7 @@ function BlockCard({ title, subtitle, body, image, imagePosition, link, linkLabe
   link?: string;
   linkLabel?: string;
 }) {
-  return (
+  const card = (
     <article className={`block-card${image ? ` block-image-${imagePosition}` : ""}`}>
       {image && <img className="block-image" src={image} alt={title} loading="lazy" />}
       <div className="block-text">
@@ -69,10 +72,22 @@ function BlockCard({ title, subtitle, body, image, imagePosition, link, linkLabe
       </div>
     </article>
   );
+  if (!map) return card;
+  return (
+    <div className="block-with-map">
+      {map}
+      {card}
+    </div>
+  );
+}
+
+/** Whether a visible block already holds the travel map, so the Hobbies tab doesn't show it twice. */
+export function mapInBlock(blocks: Block[], places: Hobby[]) {
+  return hasPins(places) && blocks.some((block) => block.show_map && !block.hidden);
 }
 
 /** The owner's own content blocks for one place on the page. */
-export function Blocks({ blocks, placement, position }: { blocks: Block[]; placement: string; position?: "top" | "bottom" }) {
+export function Blocks({ blocks, placement, position, places = [] }: { blocks: Block[]; places?: Hobby[]; placement: string; position?: "top" | "bottom" }) {
   const here = blocks.filter((block) => !block.hidden && block.placement === placement && (placement === "after_about" || block.position === position));
   if (!here.length) return null;
   return (
@@ -87,6 +102,7 @@ export function Blocks({ blocks, placement, position }: { blocks: Block[]; place
           link={block.link_url}
           linkLabel={block.link_label}
           video={block.video_embed}
+          map={block.show_map && hasPins(places) ? <TravelMap intro="" places={places} /> : undefined}
         />
       ))}
     </div>

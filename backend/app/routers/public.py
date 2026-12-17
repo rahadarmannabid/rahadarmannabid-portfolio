@@ -13,6 +13,7 @@ from ..models import (
     Course,
     Hobby,
     Block,
+    GroupPhoto,
     Mentorship,
     NewsItem,
     Person,
@@ -53,6 +54,7 @@ def build_site(db: Session) -> SiteOut:
         mentorships=ordered(db, Mentorship),
         people=people,
         blocks=ordered(db, Block),  # hidden ones are left off the page by the frontend
+        group_photos=ordered(db, GroupPhoto),
         team=build_team(profile, publications, projects, people),
         courses=ordered(db, Course),
         hobbies=ordered(db, Hobby),

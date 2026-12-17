@@ -73,6 +73,10 @@ function Controls({ places, focus }: { places: Pinned[]; focus: Pinned | null })
   return null;
 }
 
+export function hasPins(places: Hobby[]) {
+  return places.some((place) => typeof place.latitude === "number" && typeof place.longitude === "number");
+}
+
 /** Hobby pins on a real map that zooms from the whole world down to districts and towns. */
 export function TravelMap({ intro, places }: { intro: string; places: Hobby[] }) {
   const pinned = useMemo(
@@ -144,7 +148,6 @@ export function TravelMap({ intro, places }: { intro: string; places: Hobby[] })
           ))}
         </div>
       )}
-      <p className="tmap-hint">Click a pin for its story · click the map, then scroll or pinch to zoom down to towns and districts</p>
     </div>
   );
 }

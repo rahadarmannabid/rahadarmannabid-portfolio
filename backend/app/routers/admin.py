@@ -14,6 +14,7 @@ from ..models import (
     Mentorship,
     Person,
     Block,
+    GroupPhoto,
     Message,
     NewsItem,
     Profile,
@@ -36,6 +37,8 @@ from ..schemas import (
     PersonOut,
     BlockIn,
     BlockOut,
+    GroupPhotoIn,
+    GroupPhotoOut,
     MessageOut,
     NewsIn,
     NewsOut,
@@ -244,5 +247,6 @@ register("/recognitions", Recognition, RecognitionIn, RecognitionOut)
 register("/mentorships", Mentorship, MentorshipIn, MentorshipOut)
 register("/people", Person, PersonIn, PersonOut)
 register("/blocks", Block, BlockIn, BlockOut)
+register("/group_photos", GroupPhoto, GroupPhotoIn, GroupPhotoOut)
 register("/courses", Course, CourseIn, CourseOut)
 register("/hobbies", Hobby, HobbyIn, HobbyOut)

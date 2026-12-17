@@ -130,7 +130,7 @@ class Mentorship(Base):
 
 class Person(Base):
     """Details for someone on the Team tab. Co-authors appear there automatically; a row adds a photo,
-    affiliation, role or link, merges spellings of a name (aliases), hides someone, or adds a lab member."""
+    affiliation, role, email or link, merges spellings of a name (aliases), hides someone, or adds a lab member."""
 
     __tablename__ = "people"
 
@@ -140,8 +140,23 @@ class Person(Base):
     photo_path: Mapped[str] = mapped_column(String(500), default="")
     affiliation: Mapped[str] = mapped_column(String(200), default="")
     role: Mapped[str] = mapped_column(String(120), default="")
+    email: Mapped[str] = mapped_column(String(200), default="")
     url: Mapped[str] = mapped_column(String(500), default="")
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class GroupPhoto(Base):
+    """A slide of the carousel at the top of the Team tab: the lab, a conference, a workshop."""
+
+    __tablename__ = "group_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_path: Mapped[str] = mapped_column(String(500), default="")
+    title: Mapped[str] = mapped_column(String(300), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    alt: Mapped[str] = mapped_column(String(400), default="")
+    focus_y: Mapped[int] = mapped_column(Integer, default=50)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -160,6 +175,7 @@ class Block(Base):
     link_label: Mapped[str] = mapped_column(String(120), default="")
     placement: Mapped[str] = mapped_column(String(40), default="after_about")
     position: Mapped[str] = mapped_column(String(20), default="bottom")
+    show_map: Mapped[bool] = mapped_column(Boolean, default=False)
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 

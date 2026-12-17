@@ -163,7 +163,7 @@ export function Home() {
           <ProfileAside profile={site.profile} socialLinks={site.social_links} news={site.news} showNews={theme.show_news !== false} />
           <main className="main">
             {theme.show_about !== false && <About site={site} onOpenPaper={onOpenPaper} />}
-            <Blocks blocks={site.blocks || []} placement="after_about" />
+            <Blocks blocks={site.blocks || []} placement="after_about" places={site.hobbies} />
             {theme.show_contact !== false && (
               <ContactCard
                 blurb={site.profile.contact_blurb}

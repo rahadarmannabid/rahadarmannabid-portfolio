@@ -228,7 +228,8 @@ class PersonIn(BaseModel):
     aliases: list[str] = Field(default_factory=list, description="Other spellings of the name in author lists, e.g. 'ML Rahman'")
     photo_path: str = ""
     affiliation: str = ""
-    role: str = Field("", description="e.g. PhD Student, Assistant Professor")
+    role: str = Field("", description="How they are connected to the owner, e.g. PhD supervisor, Collaborator, Lab mate")
+    email: str = Field("", description="Shown on the Team tab, for everyone to see")
     url: str = ""
     hidden: bool = Field(False, description="Leave this person off the Team tab")
 
@@ -248,9 +249,25 @@ class TeamMember(BaseModel):
     affiliation: str = ""
     role: str = ""
     url: str = ""
+    email: str = ""
     papers: list[int] = Field(default_factory=list)
     projects: list[int] = Field(default_factory=list)
     person_id: int | None = None
+
+
+class GroupPhotoIn(BaseModel):
+    image_path: str = ""
+    title: str = Field("", description="Short title, e.g. Temple HCI Lab, 2023")
+    description: str = Field("", description="A sentence or two under the title: who, where, when")
+    alt: str = Field("", description="What the photo shows, for people who can't see it")
+    focus_y: int = Field(50, ge=0, le=100, description="Tall photos are cropped to a wide frame: which height to keep, 0 = top, 100 = bottom")
+
+
+class GroupPhotoOut(GroupPhotoIn):
+    id: int
+    sort_order: int = 0
+
+    model_config = {"from_attributes": True}
 
 
 class BlockIn(BaseModel):
@@ -268,6 +285,7 @@ class BlockIn(BaseModel):
         "after_about", description="Where the block goes: after_about (below the About section), or inside a tab: pubs, recog, proj, team, course, hobby"
     )
     position: Literal["top", "bottom"] = Field("bottom", description="Inside a tab: above or below the tab's own content")
+    show_map: bool = Field(False, description="Put the travel map (the hobby pins) inside this block, above its text, instead of on its own in the Hobbies tab")
     hidden: bool = False
 
 
@@ -415,6 +433,7 @@ class SiteOut(BaseModel):
     mentorships: list[MentorshipOut]
     people: list[PersonOut] = Field(default_factory=list)
     blocks: list[BlockOut] = Field(default_factory=list)
+    group_photos: list[GroupPhotoOut] = Field(default_factory=list)
     team: list[TeamMember] = Field(default_factory=list)
     courses: list[CourseOut]
     hobbies: list[HobbyOut]

@@ -83,6 +83,16 @@ export type Project = {
   sort_order: number;
 };
 
+export type GroupPhoto = {
+  id: number;
+  image_path: string;
+  title: string;
+  description: string;
+  alt: string;
+  focus_y: number;
+  sort_order: number;
+};
+
 export type Recognition = {
   id: number;
   image_path: string;
@@ -105,6 +115,7 @@ export type Block = {
   link_label: string;
   placement: "after_about" | TabId;
   position: "top" | "bottom";
+  show_map?: boolean;
   hidden: boolean;
   sort_order: number;
 };
@@ -116,6 +127,7 @@ export type Person = {
   photo_path: string;
   affiliation: string;
   role: string;
+  email: string;
   url: string;
   hidden: boolean;
   sort_order: number;
@@ -126,6 +138,7 @@ export type TeamMember = {
   photo_path: string;
   affiliation: string;
   role: string;
+  email: string;
   url: string;
   papers: number[];
   projects: number[];
@@ -207,6 +220,7 @@ export type Site = {
   mentorships: Mentorship[];
   people: Person[];
   blocks: Block[];
+  group_photos?: GroupPhoto[];
   team: TeamMember[];
   courses: Course[];
   hobbies: Hobby[];
