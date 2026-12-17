@@ -55,7 +55,7 @@ export function popupMedia(cover: string, media: MediaItem[]): { beside?: MediaI
   return { beside, more: shown.filter((entry) => entry !== beside) };
 }
 
-/** YouTube's own still picture of a video. Vimeo has no fixed address for one. */
+/** YouTube's own still picture of a video. Vimeo and Google Drive have no dependable address for one. */
 function videoStill(embed: string) {
   const id = embed.match(/^https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]+)$/)?.[1];
   return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "";

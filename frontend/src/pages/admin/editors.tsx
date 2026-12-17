@@ -102,7 +102,7 @@ function MediaFields({ media, onChange }: { media: MediaItem[]; onChange: (media
       {media.map((entry, index) => (
         <div key={index} className="grid-2">
           <ImageField label="Figure" value={entry.image_path} onChange={(image_path) => update(index, { image_path })} />
-          <Field label="Or a YouTube or Vimeo link">
+          <Field label="Or a YouTube, Vimeo or Google Drive video link">
             <input value={entry.video_url} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => update(index, { video_url: event.target.value })} />
           </Field>
           <Field label="Caption" wide>
@@ -583,7 +583,7 @@ export function BlockEditor({ site, reload }: { site: Site; reload: Reload }) {
                 <option value="top">Top</option>
               </select>
             </Field>
-            <Field label="YouTube or Vimeo link">
+            <Field label="YouTube, Vimeo or Google Drive video link">
               <input value={draft.video_url} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => setDraft({ ...draft, video_url: event.target.value })} />
             </Field>
             <Field label="Link">

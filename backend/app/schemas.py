@@ -23,7 +23,7 @@ class MediaItem(BaseModel):
     def _video(cls, value: str) -> str:
         value = value.strip()
         if value and video_embed(value) is None:
-            raise ValueError("Use a YouTube or Vimeo video link")
+            raise ValueError("Use a YouTube, Vimeo or Google Drive video link")
         return value
 
 
@@ -198,7 +198,8 @@ class RecognitionOut(RecognitionIn):
     @property
     def video_embed(self) -> str:
         """The player address for the first YouTube or Vimeo link in the caption. Shown instead of the photo."""
-        links = (word for word in self.caption.split() if word.startswith(("http://", "https://")))
+        # a Drive link in a caption may just as well be a certificate, so it stays a link
+        links = (word for word in self.caption.split() if word.startswith(("http://", "https://")) and "drive.google.com" not in word)
         return next(filter(None, map(video_embed, links)), "")
 
     model_config = {"from_attributes": True}
@@ -259,7 +260,7 @@ class BlockIn(BaseModel):
     image_position: Literal["left", "right", "top"] = "left"
     video_url: str = Field(
         "",
-        description="A YouTube or Vimeo link (watch, share, shorts or embed link); it is shown as an embedded player. Other sites are refused",
+        description="A YouTube or Vimeo link (watch, share, shorts or embed link), or the share link of a Google Drive video that anyone with the link can view; it is shown as an embedded player. Other sites are refused",
     )
     link_url: str = ""
     link_label: str = ""
@@ -275,12 +276,12 @@ class BlockIn(BaseModel):
     def _video(cls, value: str) -> str:
         value = value.strip()
         if value and video_embed(value) is None:
-            raise ValueError("Only YouTube or Vimeo video links can be embedded")
+            raise ValueError("Only YouTube, Vimeo or Google Drive video links can be embedded")
         return value
 
 
 def video_embed(url: str) -> str | None:
-    """The safe player address for a YouTube or Vimeo link, or None for anything else."""
+    """The safe player address for a YouTube, Vimeo or Google Drive file link, or None for anything else."""
     import re
     from urllib.parse import parse_qs, urlparse
 
@@ -302,6 +303,9 @@ def video_embed(url: str) -> str | None:
         video = parsed.path.strip("/").split("/")[0]
     if video is not None:
         return f"https://www.youtube-nocookie.com/embed/{video}" if re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video) else None
+    if host == "drive.google.com":
+        found = re.match(r"^/file/(?:u/\d+/)?d/([A-Za-z0-9_-]{20,80})(?:/|$)", parsed.path)
+        return f"https://drive.google.com/file/d/{found.group(1)}/preview" if found else None
     if host in ("vimeo.com", "player.vimeo.com"):
         found = re.search(r"/(?:video/)?(\d{5,12})(?:$|[/?#])", parsed.path)
         return f"https://player.vimeo.com/video/{found.group(1)}" if found else None

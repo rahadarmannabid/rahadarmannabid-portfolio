@@ -24,8 +24,8 @@ export function Paragraphs({ text }: { text: string }) {
 }
 
 export function Video({ src, title }: { src: string; title: string }) {
-  // Only player addresses made by the server from a YouTube or Vimeo link get here.
-  if (!/^https:\/\/(www\.youtube-nocookie\.com\/embed|player\.vimeo\.com\/video)\/[\w-]+$/.test(src)) return null;
+  // Only player addresses made by the server from a YouTube, Vimeo or Google Drive link get here.
+  if (!/^https:\/\/((www\.youtube-nocookie\.com\/embed|player\.vimeo\.com\/video)\/[\w-]+|drive\.google\.com\/file\/d\/[\w-]+\/preview)$/.test(src)) return null;
   return (
     <div className="block-video">
       <iframe
